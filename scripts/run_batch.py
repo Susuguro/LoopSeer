@@ -168,18 +168,18 @@ def run_batched_policy(
             gb_ver.as_hist[0], gb_ver.ms_hist[0],
             gb_ver._compact_base, gb_ver._compact_path[:2], gb_ver._compact_len,
         )
-        # Restore prefill state cleanly for the timed measurement
-        gb_ver.prefill_batch(
-            prompt_ids,
-            with_native_mtp=(is_native and not is_ar),
-            with_dflash_taps=((not is_native) and (not uses_4tap_df) and (not is_ar)),
-            with_native_taps=(uses_4tap_df and not is_ar),
-        )
-        if (not is_native) and gb_df is not None:
-            for b in range(B):
-                feat = gb_ver.native_prefix_feat[b] if uses_4tap_df else gb_ver.dflash_prefix_feat[b]
-                assert feat is not None
-                gb_df.prefill_req(b, feat, gb_ver.cur_lens[b])
+    # Restore prefill state cleanly for every policy (including AR) before timing
+    gb_ver.prefill_batch(
+        prompt_ids,
+        with_native_mtp=(is_native and not is_ar),
+        with_dflash_taps=((not is_native) and (not uses_4tap_df) and (not is_ar)),
+        with_native_taps=(uses_4tap_df and not is_ar),
+    )
+    if (not is_ar) and (not is_native) and gb_df is not None:
+        for b in range(B):
+            feat = gb_ver.native_prefix_feat[b] if uses_4tap_df else gb_ver.dflash_prefix_feat[b]
+            assert feat is not None
+            gb_df.prefill_req(b, feat, gb_ver.cur_lens[b])
     torch.cuda.synchronize()
     t0 = time.perf_counter()
     tot_committed = 0
